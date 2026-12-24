@@ -63,6 +63,7 @@ public final class NeoForgeBridge implements Platform {
         dispatcher.register(Commands.literal("anx").requires(allowed)
                 .executes(c -> run(c, "status"))
                 .then(Commands.literal("status").executes(c -> run(c, "status")))
+                .then(Commands.literal("reload").executes(c -> run(c, "reload")))
                 .then(Commands.literal("pair").then(Commands.argument("code", word())
                         .executes(c -> run(c, "pair", StringArgumentType.getString(c, "code"))))));
     }
@@ -98,6 +99,13 @@ public final class NeoForgeBridge implements Platform {
         shownMotd = wanted;
     }
 
+    /** A new code is shown, and an old one removed, without waiting for the next measurement. */
+    @Override public void motdChanged() {
+        MinecraftServer s = server;
+        if (s != null) s.execute(() -> showProofs(s));
+    }
+
+    @Override public boolean singleServer() { return true; }
     @Override public String id() { return "neoforge"; }
     @Override public String software() { return "NeoForge"; }
     @Override public String softwareVersion() { return version("minecraft") + " (NeoForge " + version("neoforge") + ")"; }
