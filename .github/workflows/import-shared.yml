@@ -1,0 +1,25 @@
+name: Import shared files
+
+# Runs once: copies the vendored core, the Gradle wrapper and the common texts from the Paper bridge at a fixed commit.
+on: { push: { branches: [main], paths: [.github/workflows/import-shared.yml] } }
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          git clone -q https://github.com/CtrlAltBogdan/anx-network-bridge-paper.git /tmp/paper
+          git -C /tmp/paper checkout -q e960d62042cbd29713183237629bf675908ed09e
+          for f in .gitattributes .gitignore CONTRIBUTING.md LICENSE NOTICE.md SECURITY.md .github/ISSUE_TEMPLATE gradlew gradlew.bat gradle scripts core core.lock; do
+            mkdir -p "$(dirname "$f")"; cp -a "/tmp/paper/$f" "$(dirname "$f")/"
+          done
+          scripts/verify-core.sh --remote
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --quiet || git commit -qm 'Import the pinned core, Gradle wrapper and shared project files'
+          git push

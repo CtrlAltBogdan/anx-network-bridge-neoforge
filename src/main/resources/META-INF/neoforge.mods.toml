@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL = "https://anx.run/plugins/anx-network-bridge"
+
+[[mods]]
+modId = "anx_network_bridge"
+version = "${version}"
+displayName = "ANX Network Bridge"
+displayURL = "https://anx.run/plugins/anx-network-bridge"
+authors = "anx.run"
+description = "Official anx.run agent: player counts, address proofs and vote rewards for your server."
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.anx_network_bridge]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "SERVER"
+
+[[dependencies.anx_network_bridge]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,)"
+ordering = "NONE"
+side = "SERVER"
