@@ -9,7 +9,7 @@ version = "${version}"
 displayName = "ANX Network Bridge"
 displayURL = "https://anx.run/plugins/anx-network-bridge"
 authors = "anx.run"
-description = "Official anx.run agent: player counts, address proofs and vote rewards for your server."
+description = "Официальный агент anx.run: онлайн, подтверждение адреса, награды за голоса. / Official anx.run agent: player counts, address proofs and vote rewards for your server."
 displayTest = "IGNORE_ALL_VERSION"
 
 [[dependencies.anx_network_bridge]]

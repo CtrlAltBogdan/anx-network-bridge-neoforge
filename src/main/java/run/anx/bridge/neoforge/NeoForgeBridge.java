@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 import run.anx.bridge.Agent;
 import run.anx.bridge.Config;
 import run.anx.bridge.Platform;
+import run.anx.bridge.Skins;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -36,7 +37,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
 /** NeoForge dedicated server. Counts are read on the server thread; everything else runs on the agent thread. Map a mode to [local]. */
@@ -46,8 +46,7 @@ public final class NeoForgeBridge implements Platform {
 
     private volatile MinecraftServer server;
     private volatile Agent agent;
-    private final Map<UUID, Skin> skins = new ConcurrentHashMap<>();
-    private int rounds;
+    private final Skins skins = new Skins();
     private long tickFrom;
     private String ownMotd;      // the server's MOTD without proof codes
     private String shownMotd;    // what this mod has set last
@@ -66,7 +65,7 @@ public final class NeoForgeBridge implements Platform {
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Pre.class, event -> tickFrom = System.nanoTime());
         NeoForge.EVENT_BUS.addListener(ServerTickEvent.Post.class, event -> { Agent a = agent; if (a != null) a.ticks().tick(System.nanoTime() - tickFrom); });
         NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedInEvent.class, event -> { Agent a = agent; if (a != null && event.getEntity() instanceof ServerPlayer p) a.joined(person(p)); });
-        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> { Agent a = agent; UUID id = event.getEntity().getUUID(); skins.remove(id); if (a != null) a.left(id, false); });
+        NeoForge.EVENT_BUS.addListener(PlayerEvent.PlayerLoggedOutEvent.class, event -> { Agent a = agent; UUID id = event.getEntity().getUUID(); skins.forget(id); if (a != null) a.left(id, false); });
         // After the game's own commands: the requirement of "stop" is reused below.
         NeoForge.EVENT_BUS.addListener(RegisterCommandsEvent.class, event -> register(event.getDispatcher()));
     }
@@ -89,7 +88,7 @@ public final class NeoForgeBridge implements Platform {
     /** For every player: the own statistics of this server in an account of anx.run. */
     private int link(CommandSourceStack source, String code) {
         Agent a = agent;
-        if (a == null || !(source.getEntity() instanceof ServerPlayer p)) { source.sendSystemMessage(Component.literal("Only a player can use this command.")); return 0; }
+        if (a == null || !(source.getEntity() instanceof ServerPlayer p)) { source.sendSystemMessage(Component.literal(run.anx.bridge.Commands.playersOnly(a))); return 0; }
         run.anx.bridge.Commands.link(a, p.getUUID(), p.getScoreboardName(), new String[]{code}, message -> source.getServer().execute(() -> source.sendSystemMessage(Component.literal(message))));
         return 1;
     }
@@ -108,10 +107,10 @@ public final class NeoForgeBridge implements Platform {
         CommandSourceStack source = context.getSource();
         Agent a = agent;
         if (a == null) {
-            source.sendSystemMessage(Component.literal("ANX Network Bridge starts together with the server. Try again in a moment."));
+            source.sendSystemMessage(Component.literal(run.anx.bridge.Commands.notYet()));
             return 0;
         }
-        run.anx.bridge.Commands.run(a, args, message -> source.getServer().execute(() -> source.sendSystemMessage(Component.literal(message))));
+        run.anx.bridge.Commands.run(a, args, !(source.getEntity() instanceof ServerPlayer), message -> source.getServer().execute(() -> source.sendSystemMessage(Component.literal(message))));
         return 1;
     }
 
@@ -126,21 +125,19 @@ public final class NeoForgeBridge implements Platform {
     }
 
     private Person person(ServerPlayer p) {
-        Skin skin = skins.computeIfAbsent(p.getUUID(), id -> { Skin s = skin(p); return s == null ? NO_SKIN : s; });
+        Skin skin = skins.of(p.getUUID(), textures(p));
         // The game counts the time of the last action on the clock of Java.
         long idle = Math.max(0, System.nanoTime() / 1_000_000 - p.getLastActionTime());
-        return new Person(p.getUUID(), p.getScoreboardName(), Config.LOCAL, 0, vanished(p), idle, skin == NO_SKIN ? null : skin.url(), skin.slim());
+        return new Person(p.getUUID(), p.getScoreboardName(), Config.LOCAL, 0, vanished(p), idle, skin == null ? null : skin.url(), skin != null && skin.slim());
     }
 
-    private static final Skin NO_SKIN = new Skin("", false);
-
     /** The profile has had two forms: getProperties() before Minecraft 1.21.9, properties() since then. */
-    private static Skin skin(ServerPlayer p) {
+    private static String textures(ServerPlayer p) {
         Object profile = p.getGameProfile();
         for (String name : new String[]{"properties", "getProperties"}) {
             try {
                 Object all = profile.getClass().getMethod(name).invoke(profile);
-                if (all instanceof com.google.common.collect.Multimap<?, ?> m) for (Object x : m.values()) if (x instanceof com.mojang.authlib.properties.Property y && y.name().equals("textures")) return Platform.skinOf(y.value());
+                if (all instanceof com.google.common.collect.Multimap<?, ?> m) for (Object x : m.values()) if (x instanceof com.mojang.authlib.properties.Property y && y.name().equals("textures")) return y.value();
                 return null;
             } catch (ReflectiveOperationException ignored) { /* the other form */ }
         }
@@ -172,7 +169,6 @@ public final class NeoForgeBridge implements Platform {
     @Override
     public CompletableFuture<Collection<Person>> people() {
         return ask(s -> {
-            if (++rounds % 20 == 0) skins.clear();
             List<Person> all = new ArrayList<>();
             for (ServerPlayer p : s.getPlayerList().getPlayers()) all.add(person(p));
             return all;
