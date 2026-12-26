@@ -16,15 +16,15 @@ Every build runs on real servers in GitHub Actions: NeoForge 21.1.268, 21.11.48,
 
 ## Install
 
-1. Download `anx-network-bridge-neoforge-1.1.0.jar` from [Releases](https://github.com/CtrlAltBogdan/anx-network-bridge-neoforge/releases) or [anx.run/downloads](https://anx.run/downloads#neoforge).
-2. Compare `sha256sum anx-network-bridge-neoforge-1.1.0.jar` with the checksum on that page.
+1. Download `anx-network-bridge-neoforge-1.2.0.jar` from [Releases](https://github.com/CtrlAltBogdan/anx-network-bridge-neoforge/releases) or [anx.run/downloads](https://anx.run/downloads#neoforge).
+2. Compare `sha256sum anx-network-bridge-neoforge-1.2.0.jar` with the checksum on that page.
 3. Copy the jar to the `mods/` directory of the server and restart it.
-4. Run `anx pair <code>` in the server console. The credential is written to `config/anx-network-bridge/agent.key`.
+4. Run `anx pair <code>` in the server console. The credential is written to `config/anx-network-bridge/identity.key`.
 5. Review `config/anx-network-bridge/config.yml`. The whole server is one mode: map it with `[local]`. Then run `anx reload`.
 
-To update from 1.0.0, replace the jar and restart; the settings and the key stay.
+To update from an older version, replace the jar and restart. The settings stay and the mod gets a key of its own by itself.
 
-Do not publish `agent.key`. Telemetry never contains player names, UUIDs, addresses or chat. Nicknames are received only for
+Do not publish `identity.key`: it is the private key of this installation. Nicknames are received only for
 vote rewards and are used in the commands that you write in `config.yml`.
 
 ## Commands
@@ -32,8 +32,25 @@ vote rewards and are used in the commands that you write in `config.yml`.
 - `anx status` shows the connection, the queue and the last error.
 - `anx pair <code>` pairs the server or replaces its key.
 - `anx reload` applies `config.yml` without a restart.
+- `anx update` tells whether there is a newer version. It installs nothing.
+- `anx rotate` changes the key of this installation, for example after a leaked backup.
+- `/anxlink <code>` is for players: the own statistics in an account of anx.run.
 
 They are open to whoever may run `/stop`.
+
+## What is sent
+
+| Part | What | Default |
+|---|---|---|
+| Counts | How many people play, by mode and server | on |
+| `performance` | TPS, length of ticks, memory, processor, worlds, chunks, entities, the list of mods. Only you and your team see it on anx.run | on |
+| `players` | Names, ids, skins, the time of joining and leaving | off, also has to be switched on on anx.run |
+
+Never sent: passwords, tokens, settings files, chat, commands, positions, inventories, IP addresses of players, variables of the
+environment and private keys. If you switch `players` on, tell your players: [anx.run/guides/players-privacy](https://anx.run/guides/players-privacy).
+
+Every message is signed with the key of this installation. A signature shows who has sent a message and that nobody has changed it. It
+does not prove that the numbers are true: the server belongs to its owner, so anx.run compares them with its own checks.
 
 ## Confirm ownership
 
@@ -47,7 +64,7 @@ When the API is unavailable, at most 10 recent measurements (no older than four 
 
 ```sh
 ./gradlew clean build
-scripts/server-test.py neoforge 21.1.268 build/libs/anx-network-bridge-neoforge-1.1.0.jar
+scripts/server-test.py neoforge 21.1.268 build/libs/anx-network-bridge-neoforge-1.2.0.jar
 ```
 
 Use JDK 25 to run the build. It compiles with warnings treated as errors, runs the core integration test, checks the core lock and

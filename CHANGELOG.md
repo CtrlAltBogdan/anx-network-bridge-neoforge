@@ -2,6 +2,33 @@
 
 This project follows [Semantic Versioning](https://semver.org). Tags are never moved.
 
+## [1.2.0-rc.1] - 2026-12-26
+
+Made for anx.run 4.0.0. Replace the jar and restart: `config.yml` stays as it is and there is no need to pair again.
+
+### Security
+- Every installation has a key of its own. The Ed25519 pair is made on your server, the private half stays in `identity.key` and is never sent.
+  Every message is signed, so on the way it can be neither changed nor sent again.
+- A plugin that was paired before gets its key by itself after the update. The old `agent.key` works until the first signed message, then
+  it is removed on both sides.
+- `anx rotate` changes the key, for example after a leaked backup.
+- The build is described by a signed manifest: `anx-release.json` and `anx-release.sig.json` are attached to every release.
+
+### Added
+- ANX Performance: TPS, length of ticks, memory, processor, garbage collection, chunks, entities, worlds and the list of mods for your own cabinet on anx.run. On by default; `performance.enabled: false` in `config.yml`
+  switches it off, `worlds` and `extensions` can be switched off apart.
+- ANX Players: who is online, visits and playtime. Off until you switch it on both in `config.yml` and on anx.run.
+- `/anxlink <code>` for players: the own statistics of this server in an account of anx.run.
+- `anx update` tells whether there is a newer version. Nothing is ever installed by itself.
+- A server with a wrong clock keeps working and says so in `anx status`.
+
+### Fixed
+- On an empty server of Minecraft 1.21.2 and newer the ownership code did not appear in the server list, or stayed there after the proof: such a server
+  sleeps and does not rebuild its status. It is rebuilt at once now.
+
+### Never sent
+Passwords, tokens, settings files, chat, commands, positions, inventories, IP addresses of players, variables of the environment, private keys.
+
 ## [1.1.0] - 2026-12-24
 
 Made for anx.run 2.2.0. `config.yml` and `agent.key` of 1.0.0 keep working; replace the jar and restart.
